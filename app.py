@@ -25,7 +25,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = BASE
 
 # Predictive model outputs are stored in outputs folder
-OUT = os.path.join(BASE, "outputs")
+OUT = BASE
 
 
 # ==========================================
