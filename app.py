@@ -1,5 +1,4 @@
 
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -10,63 +9,17 @@ import os
 # PAGE CONFIGURATION
 # --------------------------------------------------
 st.set_page_config(
-    page_title="Malaysia Labour Force Analytics",
+    page_title="Malaysia Labour Force Dashboard",
     page_icon="📊",
     layout="wide"
 )
 
-# --------------------------------------------------
-# BLUE & WHITE THEME
-# --------------------------------------------------
-st.markdown("""
-<style>
-.stApp {
-    background-color: #F4F8FC;
-    color: #17365D;
-}
-.block-container {
-    padding-top: 2rem;
-    padding-bottom: 2rem;
-}
-h1, h2, h3, h4 {
-    color: #123B67 !important;
-}
-p, label, span, div {
-    font-family: Arial, sans-serif;
-}
-[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #D8E5F2;
-    padding: 20px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(20, 65, 110, 0.06);
-}
-[data-testid="stMetricLabel"] {
-    color: #456789 !important;
-}
-[data-testid="stMetricValue"] {
-    color: #1558A6 !important;
-}
-.stTabs [data-baseweb="tab"] {
-    color: #174A7E;
-    font-weight: 600;
-}
-.stTabs [aria-selected="true"] {
-    color: #1266B1 !important;
-}
-</style>
-""", unsafe_allow_html=True)
-
-# --------------------------------------------------
-# FILE PATHS
-# Works with CSV files uploaded to GitHub root
-# --------------------------------------------------
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 def find_file(filename):
     possible_paths = [
-        os.path.join(BASE, filename),
         os.path.join(BASE, "data", "clean", filename),
+        os.path.join(BASE, filename),
         os.path.join(BASE, "outputs", filename)
     ]
 
@@ -76,84 +29,146 @@ def find_file(filename):
 
     return None
 
+def load_csv(filename):
+    path = find_file(filename)
+    if path:
+        return pd.read_csv(path)
+    return None
+
 # --------------------------------------------------
 # LOAD DATA
 # --------------------------------------------------
-@st.cache_data
-def load_data():
-    data_path = find_file("data_clean_all.csv")
-    gap_path = find_file("participation_gap.csv")
+df = load_csv("data_clean_all.csv")
+gap = load_csv("participation_gap.csv")
 
-    if not data_path or not gap_path:
-        return None, None
-
-    df = pd.read_csv(data_path)
-    gap = pd.read_csv(gap_path)
-
-    return df, gap
-
-df, gap = load_data()
-
-# --------------------------------------------------
-# CHART STYLE
-# --------------------------------------------------
-BLUE = "#2563EB"
-DARK_BLUE = "#123B67"
-LIGHT_BLUE = "#93C5FD"
-
-def style_chart(fig):
-    fig.update_layout(
-        paper_bgcolor="white",
-        plot_bgcolor="white",
-        font=dict(
-            family="Arial",
-            color="#17365D",
-            size=13
-        ),
-        title_font=dict(
-            color="#123B67",
-            size=19
-        ),
-        xaxis=dict(
-            title_font=dict(color="#17365D"),
-            tickfont=dict(color="#17365D"),
-            showgrid=True,
-            gridcolor="#E5EDF5",
-            zerolinecolor="#CBD5E1"
-        ),
-        yaxis=dict(
-            title_font=dict(color="#17365D"),
-            tickfont=dict(color="#17365D"),
-            showgrid=True,
-            gridcolor="#E5EDF5",
-            zerolinecolor="#CBD5E1"
-        ),
-        margin=dict(l=30, r=30, t=65, b=45),
-        legend=dict(
-            font=dict(color="#17365D")
-        )
+if df is None or gap is None:
+    st.error(
+        "Dataset not found. Please check that "
+        "data_clean_all.csv and participation_gap.csv "
+        "are uploaded to your repository."
     )
-    return fig
+    st.stop()
+
+# --------------------------------------------------
+# BLUE AND WHITE THEME
+# --------------------------------------------------
+st.markdown("""
+<style>
+    .stApp {
+        background-color: #F3F7FC;
+        color: #172B4D;
+    }
+
+    h1, h2, h3, h4, p, label {
+        color: #172B4D !important;
+    }
+
+    /* Main dashboard title */
+    .main-title {
+        color: #123B63;
+        font-size: 38px;
+        font-weight: 800;
+        margin-bottom: 5px;
+    }
+
+    .subtitle {
+        color: #60758B;
+        font-size: 16px;
+        margin-bottom: 25px;
+    }
+
+    /* Make section headings dark */
+    .section-title {
+        color: #172B4D !important;
+        font-size: 30px;
+        font-weight: 750;
+        margin-top: 15px;
+        margin-bottom: 8px;
+    }
+
+    .section-description {
+        color: #60758B !important;
+        font-size: 16px;
+        margin-bottom: 25px;
+    }
+
+    /* Tabs */
+    button[data-baseweb="tab"] {
+        color: #172B4D !important;
+        font-weight: 650 !important;
+    }
+
+    button[data-baseweb="tab"] p {
+        color: #172B4D !important;
+    }
+
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #1769AA !important;
+    }
+
+    /* KPI cards */
+    div[data-testid="stMetric"] {
+        background-color: #FFFFFF;
+        border: 1px solid #DCE6F1;
+        padding: 22px;
+        border-radius: 14px;
+        box-shadow: 0 3px 10px rgba(20, 60, 100, 0.06);
+    }
+
+    div[data-testid="stMetricLabel"] {
+        color: #52677D !important;
+    }
+
+    div[data-testid="stMetricValue"] {
+        color: #1769AA !important;
+        font-weight: 750;
+    }
+
+    /* Selectbox */
+    div[data-baseweb="select"] > div {
+        background-color: #FFFFFF;
+        border-color: #C9D8E8;
+        color: #172B4D;
+    }
+
+    /* Info boxes */
+    .insight-box {
+        background-color: #E4EFFB;
+        border-left: 5px solid #2878C8;
+        padding: 18px;
+        border-radius: 9px;
+        color: #234766;
+        margin-top: 18px;
+        margin-bottom: 20px;
+        font-size: 15px;
+    }
+
+    /* Dataframe */
+    div[data-testid="stDataFrame"] {
+        background-color: #FFFFFF;
+        border-radius: 10px;
+    }
+
+    hr {
+        border-color: #D7E2EE;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 # --------------------------------------------------
 # HEADER
 # --------------------------------------------------
-st.markdown("""
-<h1 style="color:#123B67; font-size:38px;">
-📊 Malaysia Labour Force Analytics Dashboard
-</h1>
-<p style="color:#54718F; font-size:16px;">
-Descriptive Analytics and Predictive Modelling | CSC4600
-</p>
-<hr style="border:1px solid #D8E5F2;">
-""", unsafe_allow_html=True)
+st.markdown(
+    '<div class="main-title">📊 Malaysia Labour Force Analytics Dashboard</div>',
+    unsafe_allow_html=True
+)
 
-if df is None or gap is None:
-    st.error(
-        "Dataset not found. Please ensure data_clean_all.csv "
-        "and participation_gap.csv are uploaded to your GitHub repository."
-    )
-    st.stop()
+st.markdown(
+    '<div class="subtitle">Descriptive Analytics and Predictive Modelling | CSC4600</div>',
+    unsafe_allow_html=True
+)
+
+st.divider()
 
 # --------------------------------------------------
 # TABS
@@ -168,9 +183,16 @@ tab1, tab2 = st.tabs([
 # ==================================================
 with tab1:
 
-    st.header("Descriptive Analytics")
-    st.caption(
-        "Explore historical labour force participation and unemployment patterns."
+    st.markdown(
+        '<div class="section-title">Descriptive Analytics</div>',
+        unsafe_allow_html=True
+    )
+
+    st.markdown(
+        '<div class="section-description">'
+        'Explore historical labour force participation and unemployment patterns.'
+        '</div>',
+        unsafe_allow_html=True
     )
 
     both = df[df["sex"].astype(str).str.lower() == "both"].copy()
@@ -183,9 +205,9 @@ with tab1:
         index=len(years) - 1
     )
 
-    selected = both[both["year"] == selected_year].copy()
+    selected = both[both["year"] == selected_year]
 
-    # KPI CARDS
+    # KPI METRICS
     c1, c2, c3 = st.columns(3)
 
     c1.metric(
@@ -205,12 +227,15 @@ with tab1:
 
     st.divider()
 
-    # CHART 1: UNEMPLOYMENT BY STATE
+    # ----------------------------------------------
+    # UNEMPLOYMENT BY STATE
+    # ----------------------------------------------
     st.subheader("Unemployment Rate by State")
 
     state_unemployment = (
-        selected.groupby("state", as_index=False)["u_rate"]
+        selected.groupby("state")["u_rate"]
         .mean()
+        .reset_index()
         .sort_values("u_rate", ascending=True)
     )
 
@@ -219,36 +244,37 @@ with tab1:
         x="u_rate",
         y="state",
         orientation="h",
-        text="u_rate",
+        text=state_unemployment["u_rate"].map(lambda x: f"{x:.2f}%"),
         title=f"Unemployment Rate by State ({selected_year})",
         labels={
             "u_rate": "Unemployment Rate (%)",
             "state": "State"
-        }
+        },
+        color_discrete_sequence=["#2878C8"]
     )
 
-    fig1.update_traces(
-        marker_color=BLUE,
-        texttemplate="%{text:.2f}%",
-        textposition="outside",
-        cliponaxis=False
+    fig1.update_traces(textposition="outside")
+    fig1.update_layout(
+        template="plotly_white",
+        title_font_color="#172B4D",
+        font_color="#263B50",
+        xaxis_title="Unemployment Rate (%)",
+        yaxis_title="State",
+        margin=dict(l=20, r=70, t=60, b=30),
+        height=550
     )
 
-    fig1.update_xaxes(
-        title="Unemployment Rate (%)",
-        rangemode="tozero"
-    )
-
-    fig1 = style_chart(fig1)
     st.plotly_chart(fig1, use_container_width=True)
 
-    # CHART 2: PARTICIPATION TREND
+    # ----------------------------------------------
+    # PARTICIPATION RATE TREND
+    # ----------------------------------------------
     st.subheader("Labour Force Participation Rate Trend")
 
     trend = (
-        both.groupby("year", as_index=False)["p_rate"]
+        both.groupby("year")["p_rate"]
         .mean()
-        .sort_values("year")
+        .reset_index()
     )
 
     fig2 = px.line(
@@ -264,29 +290,35 @@ with tab1:
     )
 
     fig2.update_traces(
-        line=dict(color=BLUE, width=3),
-        marker=dict(size=7, color=DARK_BLUE)
+        line=dict(color="#2878C8", width=3),
+        marker=dict(size=7, color="#123B63")
     )
 
-    fig2.update_yaxes(title="Participation Rate (%)")
-    fig2.update_xaxes(title="Year", dtick=5)
+    fig2.update_layout(
+        template="plotly_white",
+        title_font_color="#172B4D",
+        font_color="#263B50",
+        xaxis_title="Year",
+        yaxis_title="Participation Rate (%)",
+        height=480
+    )
 
-    fig2 = style_chart(fig2)
     st.plotly_chart(fig2, use_container_width=True)
 
-    # CHART 3: GENDER GAP
+    # ----------------------------------------------
+    # GENDER PARTICIPATION GAP
+    # ----------------------------------------------
     st.subheader("Male–Female Participation Gap")
 
     gap_copy = gap.copy()
     gap_copy["year"] = pd.to_datetime(
-        gap_copy["date"], errors="coerce"
+        gap_copy["date"]
     ).dt.year
 
     gap_trend = (
-        gap_copy.groupby("year", as_index=False)["p_gap"]
+        gap_copy.groupby("year")["p_gap"]
         .mean()
-        .dropna()
-        .sort_values("year")
+        .reset_index()
     )
 
     fig3 = px.line(
@@ -302,23 +334,27 @@ with tab1:
     )
 
     fig3.update_traces(
-        line=dict(color=BLUE, width=3),
-        marker=dict(size=7, color=DARK_BLUE)
+        line=dict(color="#2878C8", width=3),
+        marker=dict(size=7, color="#123B63")
     )
 
-    fig3.update_yaxes(
-        title="Participation Gap (Percentage Points)"
+    fig3.update_layout(
+        template="plotly_white",
+        title_font_color="#172B4D",
+        font_color="#263B50",
+        xaxis_title="Year",
+        yaxis_title="Participation Gap (Percentage Points)",
+        height=480
     )
-    fig3.update_xaxes(title="Year", dtick=5)
 
-    fig3 = style_chart(fig3)
     st.plotly_chart(fig3, use_container_width=True)
 
-    st.info(
-        "The descriptive analysis highlights changes in labour force "
-        "participation, unemployment differences across states, "
-        "and the gender participation gap."
-    )
+    st.markdown("""
+    <div class="insight-box">
+    The descriptive analysis highlights changes in labour force participation,
+    unemployment differences across states, and the gender participation gap.
+    </div>
+    """, unsafe_allow_html=True)
 
 
 # ==================================================
@@ -326,21 +362,29 @@ with tab1:
 # ==================================================
 with tab2:
 
-    st.header("Predictive Analytics")
-    st.caption(
-        "Evaluate the Decision Tree model and understand the factors "
-        "associated with high unemployment."
+    st.markdown(
+        '<div class="section-title">Predictive Analytics</div>',
+        unsafe_allow_html=True
     )
 
+    st.markdown(
+        '<div class="section-description">'
+        'Evaluate the Decision Tree model and understand the factors '
+        'associated with high unemployment.'
+        '</div>',
+        unsafe_allow_html=True
+    )
+
+    # ----------------------------------------------
     # MODEL PERFORMANCE
-    metrics_path = find_file("model_metrics.csv")
+    # ----------------------------------------------
+    metrics = load_csv("model_metrics.csv")
 
-    if metrics_path:
-
-        metrics = pd.read_csv(metrics_path)
+    if metrics is not None:
 
         st.subheader("Model Performance")
 
+        # Convert selected metrics to percentages
         display_metrics = metrics.copy()
 
         percentage_columns = [
@@ -351,11 +395,26 @@ with tab2:
             "f1_macro"
         ]
 
-        for col in percentage_columns:
-            if col in display_metrics.columns:
-                display_metrics[col] = (
-                    display_metrics[col] * 100
-                ).round(2).astype(str) + "%"
+        friendly_names = {
+            "model": "Model",
+            "accuracy": "Accuracy",
+            "precision_high": "Precision (High Unemployment)",
+            "recall_high": "Recall (High Unemployment)",
+            "f1_high": "F1-Score (High Unemployment)",
+            "f1_macro": "Macro F1-Score"
+        }
+
+        for column in percentage_columns:
+            if column in display_metrics.columns:
+                display_metrics[column] = (
+                    display_metrics[column].apply(
+                        lambda x: f"{x:.1%}"
+                    )
+                )
+
+        display_metrics = display_metrics.rename(
+            columns=friendly_names
+        )
 
         st.dataframe(
             display_metrics,
@@ -363,26 +422,37 @@ with tab2:
             hide_index=True
         )
 
-        st.success(
-            "The Decision Tree achieved 88.7% accuracy and an F1-score "
-            "of 0.746 for the high-unemployment class on the test set."
-        )
+        st.markdown("""
+        <div class="insight-box">
+        The Decision Tree achieved 88.7% accuracy and an F1-score of
+        74.6% for the high-unemployment class on the test set.
+        </div>
+        """, unsafe_allow_html=True)
 
-    else:
-        st.warning("Model metrics file not found.")
-
-    st.divider()
-
+    # ----------------------------------------------
     # FEATURE IMPORTANCE
-    importance_path = find_file("feature_importance.csv")
+    # ----------------------------------------------
+    importance = load_csv("feature_importance.csv")
 
-    if importance_path:
+    if importance is not None:
 
-        importance = pd.read_csv(importance_path)
-
+        st.divider()
         st.subheader("Important Predictive Features")
 
         feature_col = importance.columns[0]
+
+        feature_labels = {
+            "year": "Year",
+            "state": "State",
+            "p_rate": "Labour Force Participation Rate",
+            "lf_outside": "Population Outside Labour Force",
+            "lf": "Total Labour Force",
+            "sex": "Gender"
+        }
+
+        importance["Feature"] = importance[feature_col].map(
+            lambda x: feature_labels.get(str(x), str(x))
+        )
 
         importance = importance.sort_values(
             "importance",
@@ -392,88 +462,95 @@ with tab2:
         fig4 = px.bar(
             importance,
             x="importance",
-            y=feature_col,
+            y="Feature",
             orientation="h",
-            text="importance",
+            text=importance["importance"].map(
+                lambda x: f"{x:.3f}"
+            ),
             title="Decision Tree Feature Importance",
             labels={
                 "importance": "Importance Score",
-                feature_col: "Predictive Feature"
-            }
+                "Feature": "Predictive Feature"
+            },
+            color_discrete_sequence=["#2878C8"]
         )
 
-        fig4.update_traces(
-            marker_color=BLUE,
-            texttemplate="%{text:.3f}",
-            textposition="outside",
-            cliponaxis=False
+        fig4.update_traces(textposition="outside")
+
+        fig4.update_layout(
+            template="plotly_white",
+            title_font_color="#172B4D",
+            font_color="#263B50",
+            xaxis_title="Importance Score",
+            yaxis_title="Predictive Feature",
+            height=480,
+            margin=dict(l=30, r=70, t=60, b=30)
         )
 
-        fig4.update_xaxes(
-            title="Importance Score",
-            rangemode="tozero"
-        )
-
-        fig4 = style_chart(fig4)
         st.plotly_chart(fig4, use_container_width=True)
 
-    else:
-        st.warning("Feature importance file not found.")
+        st.markdown("""
+        <div class="insight-box">
+        <b>Key Finding:</b> Year and state are the two most influential
+        features in the Decision Tree model. Together, they contribute
+        approximately 96.6% of the model's total feature importance.
+        This indicates that unemployment patterns are strongly associated
+        with the observation year and geographical location.
+        </div>
+        """, unsafe_allow_html=True)
 
-    st.divider()
-
+    # ----------------------------------------------
     # CONFUSION MATRIX
-    cm_path = find_file("confusion_matrix.csv")
+    # ----------------------------------------------
+    cm = load_csv("confusion_matrix.csv")
 
-    if cm_path:
+    if cm is not None:
 
-        cm = pd.read_csv(cm_path, index_col=0)
-
+        st.divider()
         st.subheader("Decision Tree Confusion Matrix")
+
+        cm = cm.set_index(cm.columns[0])
 
         fig5 = px.imshow(
             cm,
             text_auto=True,
-            color_continuous_scale=[
-                "#EFF6FF",
-                "#93C5FD",
-                "#2563EB",
-                "#123B67"
-            ],
+            color_continuous_scale="Blues",
             title="Confusion Matrix",
             labels={
                 "x": "Predicted Class",
                 "y": "Actual Class",
-                "color": "Observations"
+                "color": "Number of Observations"
             }
         )
 
         fig5.update_layout(
-            paper_bgcolor="white",
-            plot_bgcolor="white",
-            font=dict(color="#17365D", size=13),
-            title_font=dict(color="#123B67", size=19)
+            template="plotly_white",
+            title_font_color="#172B4D",
+            font_color="#263B50",
+            xaxis_title="Predicted Class",
+            yaxis_title="Actual Class",
+            height=520
         )
 
         st.plotly_chart(fig5, use_container_width=True)
 
-    else:
-        st.warning("Confusion matrix file not found.")
-
-    st.info(
-        "The Decision Tree model identifies patterns associated with "
-        "high unemployment using state, year and labour force characteristics. "
-        "Model results should be interpreted as predictive estimates, "
-        "not guaranteed future outcomes."
-    )
+    st.markdown("""
+    <div class="insight-box">
+    The Decision Tree model identifies patterns associated with high
+    unemployment using state, year and labour force characteristics.
+    Model results should be interpreted as predictive estimates,
+    not guaranteed future outcomes.
+    </div>
+    """, unsafe_allow_html=True)
 
 # --------------------------------------------------
 # FOOTER
 # --------------------------------------------------
-st.markdown("""
-<hr style="border:1px solid #D8E5F2;">
-<p style="text-align:center; color:#7189A3; font-size:13px;">
-Malaysia Labour Force Analytics | CSC4600 Data Mining Project
-</p>
-""", unsafe_allow_html=True)
+st.divider()
 
+st.markdown(
+    "<center style='color:#60758B;'>"
+    "Malaysia Labour Force Analytics | CSC4600 Data Mining"
+    "</center>",
+    unsafe_allow_html=True
+)
