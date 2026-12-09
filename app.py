@@ -1,47 +1,95 @@
 
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 import os
 
-# Page configuration
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
+
 st.set_page_config(
     page_title="Malaysia Labour Force Dashboard",
     page_icon="📊",
     layout="wide"
 )
 
-# Project paths
+# ==========================================
+# PROJECT PATHS
+# ==========================================
+
 BASE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(BASE, "data", "clean")
+
+# CSV files are uploaded in the root repository
+DATA = BASE
+
+# Predictive model outputs are stored in outputs folder
 OUT = os.path.join(BASE, "outputs")
 
-# Load datasets
-df = pd.read_csv(os.path.join(DATA, "data_clean_all.csv"))
-gap = pd.read_csv(os.path.join(DATA, "participation_gap.csv"))
 
-# Dashboard title
+# ==========================================
+# LOAD DATASETS
+# ==========================================
+
+@st.cache_data
+def load_data():
+    df_path = os.path.join(DATA, "data_clean_all.csv")
+    gap_path = os.path.join(DATA, "participation_gap.csv")
+
+    if not os.path.exists(df_path):
+        st.error("Missing file: data_clean_all.csv")
+        st.stop()
+
+    if not os.path.exists(gap_path):
+        st.error("Missing file: participation_gap.csv")
+        st.stop()
+
+    df = pd.read_csv(df_path)
+    gap = pd.read_csv(gap_path)
+
+    return df, gap
+
+
+df, gap = load_data()
+
+
+# ==========================================
+# DASHBOARD TITLE
+# ==========================================
+
 st.title("Malaysia Labour Force Analytics Dashboard")
-st.caption("Descriptive Analytics and Predictive Modelling | CSC4600")
 
-# Tabs
+st.caption(
+    "Descriptive Analytics and Predictive Modelling | CSC4600"
+)
+
+
+# ==========================================
+# TABS
+# ==========================================
+
 tab1, tab2 = st.tabs([
     "📊 What Happened?",
     "🔮 What Is Likely Next?"
 ])
 
+
+# ==========================================
 # TAB 1: DESCRIPTIVE ANALYTICS
+# ==========================================
+
 with tab1:
 
     st.header("What Happened?")
 
-    # Filter
+    # Year filter
     years = sorted(df["year"].dropna().unique())
 
     selected_year = st.selectbox(
         "Select Year",
         years,
-        index=len(years)-1
+        index=len(years) - 1
     )
 
     both = df[df["sex"] == "both"].copy()
@@ -133,7 +181,10 @@ with tab1:
     st.plotly_chart(fig3, use_container_width=True)
 
 
+# ==========================================
 # TAB 2: PREDICTIVE ANALYTICS
+# ==========================================
+
 with tab2:
 
     st.header("What Is Likely Next?")
@@ -148,6 +199,9 @@ with tab2:
         st.subheader("Model Performance")
 
         st.dataframe(metrics, use_container_width=True)
+
+    else:
+        st.warning("Model metrics file not found in outputs folder.")
 
     # Feature importance
     importance_path = os.path.join(OUT, "feature_importance.csv")
@@ -168,6 +222,9 @@ with tab2:
 
         st.plotly_chart(fig4, use_container_width=True)
 
+    else:
+        st.warning("Feature importance file not found in outputs folder.")
+
     # Confusion matrix
     cm_path = os.path.join(OUT, "confusion_matrix.csv")
 
@@ -185,6 +242,9 @@ with tab2:
         )
 
         st.plotly_chart(fig5, use_container_width=True)
+
+    else:
+        st.warning("Confusion matrix file not found in outputs folder.")
 
     st.info(
         "The Decision Tree predicts whether a state-year observation "
